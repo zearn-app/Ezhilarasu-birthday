@@ -470,7 +470,7 @@ footer .heart{ display:inline-block; color:var(--crimson-2); animation: heartbea
     <span class="hero-kicker">A Special Surprise</span>
     <h2 class="hero-title">Happy Birthday</h2>
     <h1 class="hero-name">EZHILARASU</h1>
-    <p class="hero-line">From your younger brother, EzhilVizhil — with all my heart, today is entirely yours.</p>
+    <p class="hero-line">From your younger sister, EzhilVizhil — with all my heart, today is entirely yours.</p>
     <div class="scroll-cue">Scroll Down</div>
   </section>
 
@@ -519,7 +519,7 @@ footer .heart{ display:inline-block; color:var(--crimson-2); animation: heartbea
 May this birthday be extra special and filled with lots of happiness!
 
 Happy Birthday, Ezhil."></p>
-      <p class="finale-signoff" id="finale-signoff">— With Love ❤️<br>Your Brother, EzhilVizhil</p>
+      <p class="finale-signoff" id="finale-signoff">— With Love ❤️<br>Your sister, EzhilVizhil</p>
     </div>
   </section>
 
@@ -543,7 +543,7 @@ Happy Birthday, Ezhil."></p>
   </section>
 
   <footer>
-    Made with Endless Love <span class="heart">❤️</span> by Your Brother EzhilVizhil
+    Made with Endless Love <span class="heart">❤️</span> by Your sister EzhilVizhil
   </footer>
 
 </main>
@@ -819,3 +819,210 @@ function risingBalloonsFx(count){
   }
   ensureFxLoop();
 }
+
+
+   
+
+/* ============================================================
+   PHOTO GALLERY: build 7 frames with graceful placeholder fallback
+   ============================================================ */
+const carousel = document.getElementById('carousel');
+for(let i=1;i<=7;i++){
+  const frame = el('div','frame');
+  const img = el('img');
+  img.loading = 'lazy';
+  img.alt = 'Memory photo '+i;
+  img.src = 'photo'+i+'.jpg';
+  const reflection = el('div','reflection');
+  img.addEventListener('error', ()=>{
+    img.remove();
+    const ph = el('div','placeholder');
+    ph.innerHTML = '<span class="num">'+String(i).padStart(2,'0')+'</span><small>photo'+i+'.jpg</small>';
+    frame.insertBefore(ph, reflection);
+  });
+  frame.appendChild(img);
+  frame.appendChild(reflection);
+  carousel.appendChild(frame);
+}
+
+/* ============================================================
+   TYPEWRITER EFFECT (used for message cards + finale)
+   ============================================================ */
+function typewrite(node, text, speed, onDone){
+  node.textContent = '';
+  const cursor = el('span','cursor');
+  cursor.style.height = '1em';
+  let i = 0;
+  node.appendChild(cursor);
+  function step(){
+    if(i < text.length){
+      cursor.insertAdjacentText('beforebegin', text[i]);
+      i++;
+      setTimeout(step, speed);
+    } else {
+      cursor.remove();
+      if(onDone) onDone();
+    }
+  }
+  step();
+}
+
+/* Reveal message cards on scroll, then typewrite */
+const msgCards = document.querySelectorAll('.msg-card');
+const cardObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      const card = entry.target;
+      if(card.dataset.typed) return;
+      card.dataset.typed = 'true';
+      card.classList.add('in-view');
+      const textNode = card.querySelector('.msg-text');
+      const fullText = card.dataset.text;
+      setTimeout(()=> typewrite(textNode, fullText, 45), 500);
+      cardObserver.unobserve(card);
+    }
+  });
+},{threshold:0.4});
+msgCards.forEach(c=>cardObserver.observe(c));
+
+/* Finale spotlight + typewriter */
+const finaleSection = document.getElementById('finale');
+const spotlight = document.getElementById('spotlight');
+const finaleText = document.getElementById('finale-text');
+const finaleSignoff = document.getElementById('finale-signoff');
+let finaleTriggered = false;
+const finaleObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting && !finaleTriggered){
+      finaleTriggered = true;
+      spotlight.classList.add('on');
+      setTimeout(()=>{
+        typewrite(finaleText, finaleText.dataset.text, 35, ()=>{
+          setTimeout(()=> finaleSignoff.classList.add('show'), 400);
+        });
+      }, 700);
+      finaleObserver.unobserve(finaleSection);
+    }
+  });
+},{threshold:0.5});
+finaleObserver.observe(finaleSection);
+
+/* ============================================================
+   GIFT BUTTON: fireworks + confetti + balloons + cake + candles
+   ============================================================ */
+const giftBtn = document.getElementById('gift-btn');
+const cake = document.getElementById('cake');
+const giftHeadline = document.getElementById('gift-headline');
+let giftOpened = false;
+
+giftBtn.addEventListener('click', ()=>{
+  if(giftOpened) return;
+  giftOpened = true;
+  launchFireworks(10);
+  burstConfetti(220);
+  risingBalloonsFx(14);
+  cake.classList.add('show');
+
+  // light candles one by one (already lit via CSS .flame, just ensure visible)
+  setTimeout(()=>{
+    // blow out candles with smoke
+    for(let i=1;i<=4;i++){
+      const flame = document.getElementById('flame'+i);
+      const smoke = document.getElementById('smoke'+i);
+      setTimeout(()=>{
+        flame.classList.add('out');
+        smoke.classList.add('rise');
+      }, i*250);
+    }
+  }, 1200);
+
+  setTimeout(()=>{
+    giftHeadline.classList.add('show');
+    launchFireworks(4);
+  }, 2600);
+
+  giftBtn.textContent = '🎉 Gift Opened!';
+  giftBtn.style.pointerEvents = 'none';
+  giftBtn.style.opacity = '0.7';
+});
+
+/* ============================================================
+   AMBIENT MUSIC: soft synthesized instrumental pad via WebAudio
+   (no external file needed — replace with a real <audio> track
+   by adding: <audio id="bgm" src="your-track.mp3" loop></audio>
+   and swapping the toggle logic below if you have a music file)
+   ============================================================ */
+let audioCtx = null;
+let musicNodes = null;
+let musicPlaying = false;
+const musicBtn = document.getElementById('music-toggle');
+
+function startMusic(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = audioCtx.currentTime;
+  const master = audioCtx.createGain();
+  master.gain.value = 0.0;
+  master.connect(audioCtx.destination);
+  master.gain.linearRampToValueAtTime(0.05, now + 2);
+
+  // soft pad: a few detuned sine oscillators with slow LFO for gentle movement
+  const notes = [261.63, 329.63, 392.00, 466.16]; // C-E-G-Bb soft emotional pad
+  const oscs = [];
+  notes.forEach((freq, idx)=>{
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.18;
+    const lfo = audioCtx.createOscillator();
+    lfo.frequency.value = 0.08 + idx*0.02;
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 0.05;
+    lfo.connect(lfoGain);
+    lfoGain.connect(gain.gain);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start();
+    lfo.start();
+    oscs.push(osc, lfo);
+  });
+
+  musicNodes = { master, oscs };
+  musicPlaying = true;
+  musicBtn.classList.add('playing');
+  musicBtn.textContent = '🔊';
+}
+
+function stopMusic(){
+  if(!musicNodes) return;
+  const now = audioCtx.currentTime;
+  musicNodes.master.gain.linearRampToValueAtTime(0, now + 1);
+  setTimeout(()=>{
+    musicNodes.oscs.forEach(o=>{ try{ o.stop(); }catch(e){} });
+    musicNodes = null;
+  }, 1100);
+  musicPlaying = false;
+  musicBtn.classList.remove('playing');
+  musicBtn.textContent = '🔇';
+}
+
+musicBtn.addEventListener('click', ()=>{
+  if(musicPlaying) stopMusic(); else startMusic();
+});
+
+function startAmbientMusicIcon(){
+  // Try autoplay after intro (browsers may block until user interaction; button remains available)
+  try{ startMusic(); }catch(e){ /* autoplay blocked — user can tap button */ }
+}
+
+/* Occasional ambient fireworks while browsing, to keep the sky alive */
+setInterval(()=>{
+  if(introFinished && Math.random() < 0.5){
+    launchFireworks(1);
+  }
+}, 9000);
+
+})();
+</script>
+</body>
+</html>
